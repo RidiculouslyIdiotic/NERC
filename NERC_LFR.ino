@@ -11,8 +11,8 @@ int State=0;
 int check_Blue = 0;
 int check_reset = 0;
 int check_1_reset =0;
-const int Turn_Pin=11;
-const int JUNCTION_PIN = 13;
+const int Right=53;
+const int Left = 24;
 //Left Motor
 const int L_EN=2;
 const int LM_PWM_L = 5;   // Direction pin
@@ -41,8 +41,8 @@ double kp = 0.04;
 double kd = 0.01;
 double lastError = 0;
 // ------------------- SPEED LIMITS -------------------
-int BASE_SPEED = 130;   // mid speed (0–255)
-int MAX_SPEED  = 140;
+int BASE_SPEED = 100;   // mid speed (0–255)
+int MAX_SPEED  = 110;
 int TURN_SPEED =60;
 BTS7960 motorController01(L_EN,LM_PWM_L,LM_PWM_R);
 BTS7960 motorController02(R_EN,RM_PWM_L,RM_PWM_R); 
@@ -84,28 +84,16 @@ void checkJunction() {
   bool currentState;
   unsigned long currentTime=millis();
   if (State == 0) {
-    // currentState = digitalRead(JUNCTION_PIN);
-    currentState =  (!digitalRead(Turn_Pin));
+    currentState =  (digitalRead(Right));
   }
-  // else if (Hassan == 1) {
-  //   currentState =  (digitalRead(JUNCTION_PIN) && !digitalRead(Turn_Pin));
-  // }
   else if (State == 2) {
-  //  currentState =  (!digitalRead(Turn_Pin));
-  currentState = digitalRead(JUNCTION_PIN);}
+  currentState = digitalRead(Left);}
    else if (State == 3) {
-   currentState = ( digitalRead(JUNCTION_PIN)&&(!digitalRead(Turn_Pin)));
+   currentState = ( digitalRead(Left)&&(!digitalRead(Right)));
    }
-  //   bool junctionActive = (digitalRead(JUNCTION_PIN) == LOW);
-  //   bool turnActive     = (digitalRead(Turn_Pin)     == LOW);
    else if (State == 4) {
-   currentState = ( digitalRead(JUNCTION_PIN)||(!digitalRead(Turn_Pin)));
-  // currentState = (junctionActive || turnActive) ? LOW : HIGH;
+   currentState = ( digitalRead(Left)||(!digitalRead(Right)));
   }
-  // else if (Hassan == 3) {
-  //  currentState =  !(digitalRead(Huzaifa_PIN));
-  // }
-  // Detect HIGH → LOW transition (for INPUT_PULLUP)
   if (lastJunctionState == HIGH && currentState == LOW) {
   if (currentTime-lastJunctionTime>Junction_Debounce_MS){
     junctionCount++;
@@ -313,8 +301,8 @@ void setup()
   qtr.setTypeAnalog();
   qtr.setSensorPins(qtrPins, SENSOR_COUNT);
 // junction
-  pinMode(JUNCTION_PIN,INPUT_PULLUP);
-  pinMode(Turn_Pin, INPUT);
+  pinMode(Left,INPUT_PULLUP);
+  pinMode(Right, INPUT_PULLUP);//INPUT
   // Calibration (recommended to rotate the robot left–right)
   for (int i = 0; i < 150; i++) {
     qtr.calibrate();
@@ -481,43 +469,27 @@ void loop(){
         turnRight90();
         junctionCount=0;
         reset=101;
-        BASE_SPEED=180;
-        MAX_SPEED=180;
        }
       else if (junctionCount == 2 && reset==101){
-        turnl(50);//was ninety
-         unsigned long muji_3=millis();
-        while(millis()-muji_3<1050){
-        setLeftMotor(255);
-        setRightMotor(255);
-        }
-        BASE_SPEED=120;
-        MAX_SPEED=120;
-        State=3;
+        turnRight90();//was ninety
         junctionCount=0;
-        unsigned long muji_45=millis();
-      while(!(junctionCount==2||(millis()-muji_45<400))){
-        checkJunction();
-        moveBackward(130);
-      }
-      junctionCount=0;
-      turnR(520);
-      followLine();
-      unsigned long chakka=millis();
-      while(!(junctionCount==2||(millis()-chakka<4000))){
+        while(!(junctionCount==1)){
         followLine();
         checkJunction();
-      }
-      unsigned long chakka1=millis();
-      while((millis()-chakka1<1800)){
-      followLine();
-      }
-      unsigned long muji_4=millis();
-      stopRobot(1000);
-      unsigned long tamey99=millis();
-      while(millis()-tamey99<1600){
-        moveBackward(170);
-      }
+        }
+        turnLeft90();
+        BASE_SPEED = 140;   // mid speed (0–255)
+        MAX_SPEED  = 150;
+        junctionCount=0;
+        while(!(junctionCount==2)){
+        followLine();
+        checkJunction();
+        }
+        turnRight90();
+        followLine();
+        delay(100);
+       moveBackward(120);
+       delay(1500);
       stopRobot(10000);
         //turnl(460);
         reset=102;
