@@ -367,6 +367,11 @@ void loop(){
         currentState = TURNING;
       }else if (junctionCount == 1 && reset==3 &&Flag==0 ) {
         currentState = CHECK;
+        unsigned long current1=millis();
+        while(millis()-current1<100){
+        setLeftMotor(100);
+        setRightMotor(100);
+        }
         State == 2;
       }else if (junctionCount == 2 && reset==4 &&Flag==2 ) {
         currentState = TURNING;
@@ -377,6 +382,11 @@ void loop(){
       }
       else if (junctionCount == 1 && reset==50 &&Flag==0 ) {
         currentState = CHECK;
+        unsigned long current2=millis();
+        while(millis()-current2<100){
+        setLeftMotor(100);
+        setRightMotor(100);
+        }
       }
       else if (junctionCount == 1 && reset==5 &&Flag==3 ) {
         currentState = TURNING;
