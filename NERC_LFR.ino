@@ -11,8 +11,8 @@ int State=0;
 int check_Blue = 0;
 int check_reset = 0;
 int check_1_reset =0;
-const int Right=53;
-const int Left = 24;
+const int Right=22;
+const int Left = 53;
 //Left Motor
 const int L_EN=2;
 const int LM_PWM_L = 5;   // Direction pin
@@ -41,9 +41,9 @@ double kp = 0.04;
 double kd = 0.01;
 double lastError = 0;
 // ------------------- SPEED LIMITS -------------------
-int BASE_SPEED = 100;   // mid speed (0–255)
-int MAX_SPEED  = 110;
-int TURN_SPEED =60;
+int BASE_SPEED = 130;   // mid speed (0–255)
+int MAX_SPEED  = 140;
+int TURN_SPEED =100;
 BTS7960 motorController01(L_EN,LM_PWM_L,LM_PWM_R);
 BTS7960 motorController02(R_EN,RM_PWM_L,RM_PWM_R); 
 void setLeftMotor(int speed) {
@@ -112,14 +112,14 @@ enum RobotState {
   CHECK
 };
 RobotState currentState = FOLLOW_LINE;
-void turnl(int turnTime = 300) { // ms, adjust if needed
+void turnR(int turnTime = 300) { // ms, adjust if needed
   unsigned long start = millis();
   while (millis() - start < turnTime) {
     setLeftMotor(BASE_SPEED);
     setRightMotor(-BASE_SPEED);
   }  
 }
-void turnR(int turnTime = 300) { // ms, adjust if needed
+void turnl(int turnTime = 300) { // ms, adjust if needed
   unsigned long start = millis();
   while (millis() - start < turnTime) {
     setLeftMotor(-BASE_SPEED);
@@ -156,10 +156,10 @@ bool anyRightSideLine(int thresh = LINE_THRESHOLD) {
   for (int i = 4; i <= 7; ++i) if (sensorValues[i] > thresh) return true;
   return false;
 }
-void turnLeft90() {
+void turnRight90() {
   // --- PHASE 1: CLEAR THE INTERSECTION ---
- setLeftMotor(TURN_SPEED);
- setRightMotor(TURN_SPEED);
+ setLeftMotor(100);
+ setRightMotor(100);
  delay(90);
   // Move forward to align wheels with the turn axis
 
@@ -206,12 +206,12 @@ void turnLeft90() {
   // Reset PID error so it doesn't "remember" the turn error
 }
 
-void turnRight90() {
+void turnLeft90() {
   // --- PHASE 1: CLEAR THE INTERSECTION ---
   // Move forward to align wheels with the turn axis
   // 120ms is okay, but ensure battery is charged!
-  setLeftMotor(TURN_SPEED);
-  setRightMotor(TURN_SPEED);
+  setLeftMotor(100);
+  setRightMotor(100);
   delay(70);
   // --- PHASE 2: COARSE TURN (Fast) ---
   // Spin fast until we *leave* the current line (sensors see white)
@@ -263,21 +263,32 @@ void turnRight90() {
   return pulse;
 }
 
+int readRed() {
+  digitalWrite(S2, LOW);
+  digitalWrite(S3, LOW);
+  delay(2);
+  return pulseIn(OUT, LOW);
+}
+int readGreen() {
+  digitalWrite(S2, HIGH);
+  digitalWrite(S3, HIGH);
+  delay(2);
+  return pulseIn(OUT, LOW);
+}
+// 
 bool isBlue() {
-  unsigned long sum = 0;
+  int r = readRed();
+  int b = readBlue();
 
-  for (int i = 0; i < 20; i++) {
-    sum += readBlue();
-    delay(2);
-  }
+  Serial.print("R: "); Serial.print(r);
+  Serial.print(" B: "); Serial.println(b);
 
-  unsigned long blue = sum / 20;
-  Serial.print(blue);
-  // ⚠️ MUST calibrate these values
-  if (blue > 60) {
-    Serial.print("blue");
+  // Blue surface: red pulse will be noticeably larger than blue pulse
+  if (r > b * 1.3) {   // 30% difference, tune this
+    Serial.println("Blue");
     return true;
   }
+
   return false;
 }
 void followLine() {
@@ -331,11 +342,18 @@ void loop(){
       followLine();
       // Decide if we need to turn at a junction
       if (junctionCount == 3 && reset==0 &&Flag==0) {
+        
         currentState = TURNING;
       }// Case 1
        else if (junctionCount == 3 && reset==1 &&Flag==0 ) {
         currentState = CHECK;
+        unsigned long current=millis();
+        while(millis()-current<100){
+        setLeftMotor(100);
+        setRightMotor(100);
+        }
         check_Blue=1;
+        State=2;
       }
        else if (junctionCount==1 && reset==2 && Flag==1){
         currentState=TURNING;
@@ -347,8 +365,7 @@ void loop(){
        }//Case2
        else if (junctionCount == 1 && reset==2 && Flag==0 ) {
         currentState = TURNING;
-        State=2;
-      }else if (junctionCount == 2 && reset==3 &&Flag==0 ) {
+      }else if (junctionCount == 1 && reset==3 &&Flag==0 ) {
         currentState = CHECK;
         State == 2;
       }else if (junctionCount == 2 && reset==4 &&Flag==2 ) {
